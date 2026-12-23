@@ -2,6 +2,7 @@
 import pdfplumber
 import streamlit as st
 
+
 # Extraction du texte des fichiers PDF
 def extract_pdf_text(file) -> str:
     """
