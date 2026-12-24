@@ -1,20 +1,21 @@
 # Importation des modules nécessaires
-import streamlit as st
-import pandas as pd
 import json
-import time
-import requests
 import logging
-import re
+import time
+
+import pandas as pd
+import requests
+import streamlit as st
+from config import LM_STUDIO_URL, MODEL_NAME
 
 # Définition du prompt système
 SYSTEM_PROMPT = """
-Extrayez les informations structurées du texte du CV ci-dessous et renvoyez un seul objet JSON valide. 
-Assurez-vous que l’objet JSON est propre et correctement formaté. 
+Extrayez les informations structurées du texte du CV ci-dessous et renvoyez un seul objet JSON valide.
+Assurez-vous que l’objet JSON est propre et correctement formaté.
 N'essayez pas de deviner ou d'inventer des détails personnels.
 
-Pour « Compétences », listez toutes les compétences mentionnées. 
-Pour « autre », incluez toute information pertinente non couverte par les autres champs. 
+Pour « Compétences », listez toutes les compétences mentionnées.
+Pour « autre », incluez toute information pertinente non couverte par les autres champs.
 Pour les langues, assurez-vous qu'il s'agit de langues naturelles (par exemple, arabe, anglais, français) et non de langages de programmation.
 
 Format de sortie : json
@@ -26,6 +27,7 @@ Format de sortie : json
 }
 """
 
+
 # Traitement des données du CV
 def process_cv_data(data, pdf_text: str, lms) -> dict:
     """
@@ -34,34 +36,32 @@ def process_cv_data(data, pdf_text: str, lms) -> dict:
     """
     logger = logging.getLogger(__name__)
     start_time = time.time()
-    
+
     try:
         # Préparation du prompt
         prompt = f"{SYSTEM_PROMPT}\n\n{pdf_text}"
         payload = {
-            "model": "gemma-3-1b-it",
+            "model": MODEL_NAME,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.7,
             "max_tokens": -1,
-            "stream": False
+            "stream": False,
         }
-        
+
         # Envoi de la requête au serveur LM Studio
         response = requests.post(
-            "http://localhost:1234/v1/chat/completions",
-            headers={"Content-Type": "application/json"},
-            json=payload
+            f"{LM_STUDIO_URL}/v1/chat/completions", headers={"Content-Type": "application/json"}, json=payload
         )
         response.raise_for_status()
         gemma_output = response.json()["choices"][0]["message"]["content"]
-        
+
         # Nettoyage de la sortie
         gemma_output = gemma_output.strip()
         if gemma_output.startswith("```json") and gemma_output.endswith("```"):
             gemma_output = gemma_output[7:-3].strip()
         elif gemma_output.startswith("```") and gemma_output.endswith("```"):
             gemma_output = gemma_output[3:-3].strip()
-        
+
         # Parsing de la sortie JSON
         try:
             parsed_output = json.loads(gemma_output)
@@ -72,7 +72,7 @@ def process_cv_data(data, pdf_text: str, lms) -> dict:
             st.warning(f"Échec du parsing JSON pour {data['filename']}. Erreur : {str(e)}")
             logger.error(f"Erreur de parsing JSON : {str(e)}, Sortie : {gemma_output}")
             return None
-        
+
         processing_time = time.time() - start_time
         return {
             "Nom": data["name"],
@@ -83,13 +83,14 @@ def process_cv_data(data, pdf_text: str, lms) -> dict:
             "Autre": parsed_output["autre"],
             "Langues": ", ".join(parsed_output["Langues"]),
             "Nom du fichier": data["filename"],
-            "Temps de traitement": f"{processing_time:.4f} secondes"
+            "Temps de traitement": f"{processing_time:.4f} secondes",
         }
-    
+
     except requests.exceptions.RequestException as e:
         st.error(f"Échec du traitement de {data['filename']}. Erreur serveur : {str(e)}")
         logger.error(f"Erreur serveur : {str(e)}")
         return None
+
 
 # Préparation du DataFrame
 def prepare_dataframe(results: list) -> pd.DataFrame:

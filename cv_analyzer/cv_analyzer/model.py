@@ -1,8 +1,11 @@
 # Importation des modules nécessaires
-import streamlit as st
 import logging
 
+import streamlit as st
+from config import MODEL_NAME
+
 # Remarque : lmstudio nécessite un serveur LM Studio local en cours d'exécution sur http://localhost:1234
+
 
 # Mise en cache du chargement du modèle
 @st.cache_resource
@@ -15,7 +18,8 @@ def load_gemma_model() -> object:
     try:
         # Initialisation du modèle avec lmstudio
         import lmstudio as lms
-        llm = lms.llm('gemma-3-1b-it')
+
+        llm = lms.llm(MODEL_NAME)
         return llm
     except Exception as e:
         logger.error(f"Erreur lors du chargement du modèle lmstudio : {str(e)}")

@@ -1,9 +1,9 @@
 # Importation des modules nécessaires
 import streamlit as st
 from config import setup_logging, setup_page_config
+from data_handler import prepare_dataframe, process_cv_data
 from model import load_gemma_model
 from pdf_processor import extract_pdf_text
-from data_handler import process_cv_data, prepare_dataframe
 from ui_components import render_candidate_form, render_results
 
 # Configuration initiale
@@ -28,14 +28,14 @@ uploaded_files = st.file_uploader(
     "Téléchargez les CV au format PDF",
     type=["pdf"],
     accept_multiple_files=True,
-    help="Sélectionnez un ou plusieurs fichiers PDF à analyser."
+    help="Sélectionnez un ou plusieurs fichiers PDF à analyser.",
 )
 
 # Traitement des fichiers téléchargés
 if uploaded_files:
     st.subheader("Informations des Candidats")
     candidate_data = render_candidate_form(uploaded_files)
-    
+
     if st.button("Traiter les CV"):
         with st.spinner("Traitement des CV en cours..."):
             if any(not data["name"].strip() for data in candidate_data):
@@ -48,7 +48,7 @@ if uploaded_files:
                         result = process_cv_data(data, pdf_text, lms)
                         if result:
                             results.append(result)
-                
+
                 if results:
                     df = prepare_dataframe(results)
                     render_results(df)
